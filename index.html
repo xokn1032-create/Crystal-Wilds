@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090611" />
+  <meta name="description" content="Crystal Wilds — an original fantasy asset archive." />
+  <title>Crystal Wilds — Digital Lifeform Archive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script defer src="/rabbit-scene.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="Crystal Wilds home"><span class="brand-mark">✧</span><span>CRYSTAL<span class="brand-light">WILDS</span><small>INDEPENDENT CREATURE ARCHIVE</small></span></a>
+      <nav class="top-nav" aria-label="Main navigation"><a class="active" href="#archive">ARCHIVE</a><a href="#specimen">SPECIMEN</a><a href="#about">ABOUT</a></nav>
+      <div class="system-status"><span class="status-dot"></span> ARCHIVE ONLINE <span class="status-code">CW—001</span></div>
+    </header>
+
+    <main id="home">
+      <section class="intro-row">
+        <div><div class="eyebrow"><span class="eyebrow-line"></span> DIGITAL FRONTIER / FIELD RECORD 001</div><h1>A WORLD OF<br><em>CRYSTALLINE</em> LIFE.</h1><p class="intro-copy">An evolving collection of original creatures, strange artifacts, and imagined ecosystems.</p></div>
+        <div class="intro-index"><span>COLLECTION</span><strong>001</strong><span>FIRST DISCOVERY</span><div class="index-rule"></div><span class="index-note">THE FOREST REMEMBERS.</span></div>
+      </section>
+
+      <section class="archive-layout" id="archive" aria-label="Featured asset archive">
+        <aside class="side-panel panel">
+          <div class="panel-heading"><span>01 / INDEX</span><span class="tiny-cross">✳</span></div>
+          <div class="side-label">ARCHIVE SECTIONS</div>
+          <a class="side-link selected" href="#specimen"><span class="side-symbol">◇</span> LIFE FORMS <b>01</b></a>
+          <a class="side-link muted" href="#future"><span class="side-symbol">⌘</span> ARTIFACTS <b>—</b></a>
+          <a class="side-link muted" href="#future"><span class="side-symbol">⌁</span> ENVIRONMENTS <b>—</b></a>
+          <div class="side-divider"></div>
+          <div class="side-label">CURRENT SECTOR</div>
+          <div class="sector-card"><span class="sector-glyph">✧</span><strong>MOONGLASS<br>GROVE</strong><small>BIOME / 07-A</small></div>
+          <div class="side-foot"><span>DATA STREAM</span><span class="stream-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+        </aside>
+
+        <section class="viewer-panel panel" id="specimen">
+          <div class="viewer-top"><div><span class="panel-kicker">FEATURED SPECIMEN</span><h2>CR-001 <span>/</span> CRYSTAL RABBIT</h2></div><span class="rarity"><i></i> RARE DISCOVERY</span></div>
+          <div class="viewer-stage">
+            <div class="stage-grid"></div><div class="stage-corner corner-tl"></div><div class="stage-corner corner-br"></div>
+            <div class="stage-coordinates">X 04.28 / Y 11.06 / Z 02.91</div>
+            <div class="stage-orbit-label">ROTATE OBJECT <span>↗</span></div>
+            <canvas id="c" aria-label="Interactive 3D crystal rabbit. Drag to rotate and pinch to zoom."></canvas>
+            <div class="stage-scanline"></div>
+            <p id="viewer-hint">DRAG TO ROTATE · PINCH OR SCROLL TO ZOOM</p>
+          </div>
+          <div class="viewer-bottom"><span><i class="live-dot"></i> LIVE 3D PREVIEW</span><span>THREE-DIMENSIONAL ASSET / 001</span><span class="viewer-controls">↔ <small>ORBIT</small> &nbsp; ◎ <small>ZOOM</small></span></div>
+        </section>
+
+        <aside class="info-panel panel">
+          <div class="panel-heading"><span>02 / SPECIMEN DATA</span><span class="tiny-cross">⌗</span></div>
+          <div class="specimen-id">SPECIMEN ID <strong>CR—001</strong></div>
+          <h3>Crystal<br><em>Rabbit</em></h3>
+          <p class="specimen-description">A quiet forest dweller formed from luminous amethyst-like crystal. Its soft paws contrast with its sharp, faceted body.</p>
+          <div class="data-list"><div><span>CLASSIFICATION</span><b>CRYSTALKIN</b></div><div><span>PRIMARY ELEMENT</span><b class="violet-text">AMETHYST</b></div><div><span>ENERGY SIGNATURE</span><b class="cyan-text">CYAN / UV</b></div><div><span>HABITAT</span><b>MOONGLASS GROVE</b></div><div><span>BEHAVIOR</span><b>DOCILE / CURIOUS</b></div></div>
+          <div class="signal-box"><span>ENERGY RESONANCE</span><div class="signal-track"><i></i></div><strong>78.4 <small>%</small></strong></div>
+          <div class="profile-stamp"><span>FIELD NOTE</span><p>“Light gathers along its edges just before dusk.”</p></div>
+        </aside>
+      </section>
+
+      <section class="bottom-row" id="about">
+        <div class="bottom-card panel"><span class="bottom-number">03 / CREATOR'S LOG</span><strong>MADE FROM<br>IMAGINATION.</strong><p>Crystal Wilds is an original world in progress. Every asset begins as an experiment in shape, color, and story.</p></div>
+        <div class="bottom-card panel future-card" id="future"><span class="bottom-number">04 / NEXT ENTRIES</span><div class="future-items"><div><span>◇</span><b>UNKNOWN LIFEFORM</b><small>AWAITING DISCOVERY</small></div><div><span>⌘</span><b>ANCIENT ARTIFACT</b><small>DATA NOT FOUND</small></div><div><span>⌁</span><b>NEW BIOME</b><small>UNDER EXPLORATION</small></div></div></div>
+      </section>
+    </main>
+    <footer><span>CRYSTAL WILDS © 2026</span><span>AN ORIGINAL DIGITAL WORLD</span><span>BUILT IN THE FRONTIER <b>✧</b></span></footer>
+  </div>
+</body>
+</html>
