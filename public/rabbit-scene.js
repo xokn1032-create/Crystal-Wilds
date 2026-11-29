@@ -843,74 +843,98 @@ function glowSprite(hex, size, opacity) {
   return s;
 }
 
-/** Sitting crystal rabbit, facing +z, feet on y = 0. About 2.1 units tall. */
+/** Ruby ear crystal specimen */
 function createCrystalRabbit() {
-  const rabbit = new THREE.Group();
-  rabbit.name = 'CrystalRabbit';
+  const specimen = new THREE.Group();
+  specimen.name = 'RubyEarSpecimen';
 
-  const body = createFacetedCrystallineTorso();
-  body.position.y = 0.36;
-  body.rotation.x = 0.1; // slight hunch
-  rabbit.add(body);
+  const vertices = [
+    [0, 100, 22],
+    [0, 80, -4],
+    [0, 50, -14],
+    [0, 20, -5],
+    [-50, 50, 0],
+    [50, 50, 0],
+    [-40, 50, 12],
+    [40, 50, 12],
+    [-20, 0, 0],
+    [20, 0, 0]
+  ];
 
-  const head = createFacetedCrystallineHead();
-  head.scale.setScalar(0.85);
-  head.position.set(0, 0.88, 0.14);
-  head.rotation.set(-0.12, -0.45, 0.04); // chin up, looking to one side
-  rabbit.add(head);
+  const faces = [
+    [0,1,4], [0,1,5],
+    [1,4,6], [1,5,7],
+    [1,6,2], [1,7,2],
+    [4,6,8], [5,7,9],
+    [2,6,3], [2,7,3],
+    [6,3,8], [7,3,9],
+    [3,8,9]
+  ];
 
-  // Ears ride on the head. Right ear bigger, left ear shorter, like the reference.
-  const ears = [-1, 1].map((side) => {
-    const ear = createFacetedCrystallineEar(side < 0);
-    ear.scale.setScalar(side > 0 ? 0.68 : 0.56);
-    ear.position.set(side * 0.13, 0.55, -0.09);
-    ear.rotation.set(-0.28, side * 0.3, -side * 0.2);
-    ear.userData.z = ear.rotation.z;
-    head.add(ear);
-    return ear;
-  });
-
-  // Hind paws: soles toward the viewer, splayed. Front paws: flat in front of the chest.
-  for (const side of [-1, 1]) {
-    const hind = createSoftFurryPaw('back', side < 0);
-    hind.scale.multiplyScalar(1.45); // multiply keeps the left-paw mirror
-    hind.position.set(side * 0.5, 0.27, 0.3);
-    hind.rotation.set(-1.25, side * 0.35, side * 0.25);
-    const front = createSoftFurryPaw('front', side < 0);
-    front.scale.multiplyScalar(0.85);
-    front.position.set(side * 0.17, 0.1, 0.4);
-    rabbit.add(hind, front);
-  }
-
-  const tail = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(0.17, 0),
-    new THREE.MeshStandardMaterial({
-      color: 0xb36bff, metalness: 0.8, roughness: 0.2,
-      flatShading: true, transparent: true, opacity: 0.93,
-    })
+  const scale = 0.012;
+  const frontVertices = vertices.map(v =>
+    new THREE.Vector3(v[0] * scale, v[1] * scale, v[2] * scale)
   );
-  tail.position.set(0, 0.26, -0.3);
-  rabbit.add(tail);
 
-  // Inner glow: every faceted crystal part gets a purple emissive lift.
-  rabbit.traverse((o) => {
-    if (o.isMesh && o.material.flatShading) {
-      o.material.emissive.set(0x4a14b8);
-      o.material.emissiveIntensity = 0.5;
-    }
+  const positions = [];
+
+  faces.forEach(face => {
+    const a = frontVertices[face[0]];
+    const b = frontVertices[face[1]];
+    const c = frontVertices[face[2]];
+
+    positions.push(
+      a.x,a.y,a.z,
+      b.x,b.y,b.z,
+      c.x,c.y,c.z
+    );
   });
 
-  const faceGlow = glowSprite(0x00f0ff, 1.1, 0.4);
-  faceGlow.position.set(0, 0.3, 0.15);
-  head.add(faceGlow);
+  const frontGeometry = new THREE.BufferGeometry();
+  frontGeometry.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(positions, 3)
+  );
+  frontGeometry.computeVertexNormals();
 
-  const aura = glowSprite(0x9b4dff, 3, 0.3);
-  aura.position.y = 0.8;
-  aura.renderOrder = -1;
-  rabbit.add(aura);
+  const rubyMaterial = new THREE.MeshStandardMaterial({
+    color: 0xc51d55,
+    emissive: 0x570018,
+    emissiveIntensity: 0.65,
+    metalness: 0.68,
+    roughness: 0.24,
+    flatShading: true,
+    side: THREE.DoubleSide
+  });
 
-  rabbit.userData = { body, head, ears, faceGlow };
-  return rabbit;
+  const front = new THREE.Mesh(frontGeometry, rubyMaterial);
+  specimen.add(front);
+
+  // Purple crystal backing.
+  const back = front.clone();
+  back.position.z -= 0.14;
+
+  const purpleMaterial = new THREE.MeshStandardMaterial({
+    color: 0x7028d9,
+    emissive: 0x26005c,
+    emissiveIntensity: 0.45,
+    metalness: 0.78,
+    roughness: 0.25,
+    flatShading: true,
+    side: THREE.DoubleSide
+  });
+
+  back.material = purpleMaterial;
+  specimen.add(back);
+
+  const aura = glowSprite(0xc51d55, 2.2, 0.22);
+  aura.position.y = 0.6;
+  specimen.add(aura);
+
+  specimen.scale.setScalar(1.35);
+  specimen.position.y = 0.15;
+
+  return specimen;
 }
 
 /** Idle motion: breathing, head sway, ear twitches, pulsing face glow. Call each frame with elapsed seconds. */
