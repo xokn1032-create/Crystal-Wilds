@@ -937,18 +937,18 @@ function createCrystalRabbit() {
   return specimen;
 }
 
-/** Idle motion: breathing, head sway, ear twitches, pulsing face glow. Call each frame with elapsed seconds. */
-function animateCrystalRabbit(rabbit, t) {
-  const { body, head, ears, faceGlow } = rabbit.userData;
-  const breath = Math.sin(t * 1.6);
-  body.scale.set(1 + breath * 0.01, 1 + breath * 0.02, 1 + breath * 0.01);
-  head.rotation.y = -0.45 + Math.sin(t * 0.5) * 0.12;
-  head.rotation.x = -0.12 + Math.sin(t * 0.8) * 0.03;
-  ears.forEach((ear, i) => {
-    const twitch = Math.pow(Math.max(0, Math.sin(t * 1.9 + i * 2.1)), 14) * 0.25;
-    ear.rotation.z = ear.userData.z + (i ? -twitch : twitch);
+/** Gentle floating and rotation for the ruby ear specimen. */
+function animateCrystalRabbit(specimen, t) {
+  specimen.rotation.y = Math.sin(t * 0.35) * 0.18;
+  specimen.rotation.z = Math.sin(t * 0.55) * 0.035;
+  specimen.position.y = 0.15 + Math.sin(t * 1.2) * 0.035;
+
+  const pulse = 0.2 + Math.sin(t * 2) * 0.06;
+  specimen.children.forEach((part) => {
+    if (part.material && part.material.emissiveIntensity !== undefined) {
+      part.material.emissiveIntensity = 0.45 + pulse;
+    }
   });
-  faceGlow.material.opacity = 0.4 + Math.sin(t * 2) * 0.1;
 }
 
 // ===== Night forest viewer (page only) =====
