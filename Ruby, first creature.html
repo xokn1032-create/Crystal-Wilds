@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ruby, first creature</title>
+<style>
+:root{--bg:#0a0510;--fg:#f4e8f6;--ruby:#c51d55;--uv:#7028d9;--cy:#22e6ff;--f:ui-rounded,"Nunito",system-ui,sans-serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0510;--fg:#f4e8f6}}
+:root[data-theme="dark"]{--bg:#0a0510;--fg:#f4e8f6}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:600 14px/1.3 var(--f);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;pointer-events:none;text-shadow:0 1px 8px #000}
+#hud b{font-size:22px;letter-spacing:.02em}
+#btns{position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+button{flex:1;padding:13px 4px;border-radius:16px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 24%,transparent);color:var(--fg);font:700 16px/1.2 var(--f);touch-action:manipulation}
+button small{display:block;font-weight:500;font-size:12px;opacity:.75}
+.u{--c:var(--uv)}.r{--c:var(--ruby)}.c{--c:var(--cy)}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><b>Ruby</b><br><span id="msg">Tap to float. Double-tap to blink.</span></div>
+<div id="btns">
+<button class="u" id="bf">Flat strike<small>wide sweep</small></button>
+<button class="r" id="bb">Blink<small>glow transport</small></button>
+<button class="c" id="bs">Sharp strike<small>three stabs</small></button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,cvs=document.getElementById('c'),$=id=>document.getElementById(id),ease=t=>t*t*(3-2*t);
+const R=new T.WebGLRenderer({canvas:cvs,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new T.Scene();S.background=new T.Color(0x0a0510);S.fog=new T.Fog(0x0a0510,16,34);
+const cam=new T.PerspectiveCamera(50,1,.1,80);
+function rs(){const w=cvs.clientWidth,h=cvs.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',rs);rs();
+S.add(new T.HemisphereLight(0x9977ff,0x1a0a22,.6));
+const dl=new T.DirectionalLight(0xffffff,.35);dl.position.set(4,10,6);S.add(dl);
+S.add(new T.Mesh(new T.CircleGeometry(17,48).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x160c20,roughness:.95})));
+const gh=new T.GridHelper(34,34,0x40206a,0x241238);gh.position.y=.02;S.add(gh);
+
+/* EARS: your ear.py mesh, ported (same vertices, faces, extrusion, faceting, ruby front and UV back) */
+const V=[[0,100,22],[0,80,-4],[0,50,-14],[0,20,-5],[-50,50,0],[50,50,0],[-40,50,12],[40,50,12],[-20,0,0],[20,0,0]];
+const F=[[0,1,4],[0,1,5],[1,4,6],[1,5,7],[1,6,2],[1,7,2],[4,6,8],[5,7,9],[2,6,3],[2,7,3],[6,3,8],[7,3,9],[3,8,9]];
+function earGeo(){
+ const n=V.length,P=[...V,...V.map(v=>[v[0],v[1],v[2]-12])];
+ const fc=[...F.map(f=>[f,1]),...F.map(f=>[[f[2]+n,f[1]+n,f[0]+n],0])],ec={};
+ F.forEach(f=>[0,1,2].forEach(i=>{const a=f[i],b=f[(i+1)%3],k=a<b?a+','+b:b+','+a;ec[k]=(ec[k]||0)+1}));
+ for(const k in ec)if(ec[k]==1){const[a,b]=k.split(',').map(Number);fc.push([[a,a+n,b+n],0],[[a,b+n,b],0])}
+ const pos=[],col=[],A=new T.Color(0xc51d55),B=new T.Color(0x7028d9);
+ fc.forEach(([f,fr])=>{const[a,b,c]=f.map(i=>P[i]),cz=(a[2]+b[2]+c[2])/3,mz=(Math.min(a[2],b[2],c[2])+Math.max(a[2],b[2],c[2]))/2,
+  m=[(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,cz+.45*(mz-cz)],cc=fr?A:B;
+  [[a,b],[b,c],[c,a]].forEach(([p,q])=>{pos.push(...p,...q,...m);for(let i=0;i<3;i++)col.push(cc.r,cc.g,cc.b)})});
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();return g}
+
+function spr(c,s){const k=document.createElement('canvas');k.width=k.height=64;const x=k.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
+ g.addColorStop(0,c+'.9)');g.addColorStop(.4,c+'.3)');g.addColorStop(1,c+'0)');x.fillStyle=g;x.fillRect(0,0,64,64);
+ const p=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(k),blending:T.AdditiveBlending,depthWrite:false,transparent:true}));p.scale.setScalar(s);return p}
+
+/* BODY: glowing ruby sphere */
+const cre=new T.Group(),bod=new T.Group();S.add(cre);cre.add(bod);
+const sm=new T.MeshStandardMaterial({color:0xc51d55,emissive:0xc51d55,emissiveIntensity:.9,roughness:.25});
+bod.add(new T.Mesh(new T.SphereGeometry(1,40,28),sm));
+const bg=spr('rgba(255,50,100,',5.2);bod.add(bg);
+const pl=new T.PointLight(0xff2a66,2.2,16);bod.add(pl);
+const eg=earGeo().translate(0,0,6),em=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.5,emissive:0x501030,emissiveIntensity:.5});
+[-1,1].forEach(s=>{const e=new T.Mesh(eg,em);e.scale.setScalar(.0105);e.position.set(.5*s,.78,0);e.rotation.set(-.15,0,-.4*s);bod.add(e)});
+
+/* SHORT FLAT TAIL (UV): a hex paddle on a pivot at the body centre, so it can sweep around */
+const fp=new T.Group();fp.position.y=-.1;bod.add(fp);
+const um=new T.MeshStandardMaterial({color:0x7028d9,emissive:0x7028d9,emissiveIntensity:.9,roughness:.4,flatShading:true});
+const pad=new T.Mesh(new T.CylinderGeometry(.55,.4,.1,6),um);pad.scale.set(.8,1,1.15);pad.position.set(0,.05,-1.5);fp.add(pad);
+const pg=spr('rgba(130,60,255,',2.8);pg.position.copy(pad.position);fp.add(pg);
+
+/* LONG SHARP TAIL (cyan): 14 tapering 4-sided segments ending in a point */
+const N=14,cm=new T.MeshStandardMaterial({color:0x22e6ff,emissive:0x22e6ff,emissiveIntensity:1,roughness:.3,flatShading:true}),seg=[],pts=[];
+for(let i=0;i<N;i++){const rb=.12*(1-i/N)+.012,rt=i==N-1?0:.12*(1-(i+1)/N)+.012;
+ const m=new T.Mesh(new T.CylinderGeometry(rt,rb,1,4,1).translate(0,.5,0),cm);bod.add(m);seg.push(m)}
+for(let i=0;i<=N;i++)pts.push(new T.Vector3());
+const tg=spr('rgba(40,230,255,',2);bod.add(tg);
+const P0=new T.Vector3(0,.25,-.9),C1=new T.Vector3(0,3.4,-.3),UP=new T.Vector3(0,1,0),_d=new T.Vector3(),_v=new T.Vector3();
+function tail(k,e){
+ for(let i=0;i<=N;i++){const t=i/N,u=1-t;
+  const ix=Math.sin(time*2.2-t*4)*.4*t,iy=.25+1.1*t*t+Math.sin(time*1.7-t*3)*.18*t,iz=-.9-3.5*t;
+  const sx=2*u*t*C1.x+t*t*e.x+u*u*P0.x,sy=u*u*P0.y+2*u*t*C1.y+t*t*e.y,sz=u*u*P0.z+2*u*t*C1.z+t*t*e.z;
+  pts[i].set(ix+(sx-ix)*k,iy+(sy-iy)*k,iz+(sz-iz)*k)}
+ for(let i=0;i<N;i++){_d.subVectors(pts[i+1],pts[i]);const l=_d.length()||1e-3;seg[i].position.copy(pts[i]);seg[i].scale.set(1,l,1);seg[i].quaternion.setFromUnitVectors(UP,_d.divideScalar(l))}
+ tg.position.copy(pts[N])}
+
+/* TRAINING DUMMIES */
+const D=[[6,-2],[-6,-3],[2,-8],[-4,6]].map(([x,z])=>{const m=new T.Mesh(new T.OctahedronGeometry(.85),new T.MeshStandardMaterial({color:0x6b6f8f,emissive:0xffffff,emissiveIntensity:0,flatShading:true,roughness:.6}));
+ m.position.set(x,1,z);S.add(m);return{m,hx:x,hz:z,hp:100,fl:0,vx:0,vz:0,dead:0,rt:0}});
+function hurt(d,n,kx,kz){if(d.dead)return;d.hp-=n;d.fl=1;d.vx=kx;d.vz=kz;if(d.hp<=0){d.dead=1;d.rt=1.5}}
+const near=()=>{let b=null,bd=12;D.forEach(d=>{if(d.dead)return;const q=Math.hypot(d.m.position.x-pos.x,d.m.position.z-pos.z);if(q<bd){bd=q;b=d}});return b&&[b,bd]};
+
+/* RINGS (shockwaves and blink flashes) */
+const fx=[];
+function ring(x,y,z,c,r,du){const m=new T.Mesh(new T.RingGeometry(.8,1,40).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:c,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));m.position.set(x,y,z);S.add(m);fx.push({m,t:0,du,r})}
+
+/* STATE AND MOVES */
+const pos=new T.Vector3(),goal=new T.Vector3(),keys={};let yaw=0,atk=null,bl=null,time=0;
+const msg=s=>$('msg').textContent=s;
+function flat(){if(atk||bl)return;atk={y:'f',t:0,h:0};msg('Flat strike: the UV tail sweeps wide.')}
+function sharp(){if(atk||bl)return;const n=near();atk={y:'s',t:0,h:0,tg:n&&n[0],d:n?n[1]:5};msg(n?'Sharp strike: three stabs.':'Sharp strike: nothing in reach.')}
+function blink(to){if(atk||bl)return;to=to?to.clone():new T.Vector3(pos.x+Math.sin(yaw)*6,0,pos.z+Math.cos(yaw)*6);
+ const r=Math.hypot(to.x,to.z);if(r>14)to.multiplyScalar(14/r);to.y=0;bl={t:0,to,d:0};ring(pos.x,.05,pos.z,0xff2a66,3,.5);msg('Blink: glow energy carries it across.')}
+
+function update(dt){
+ let want=yaw,sc=1,k=0,sp=0;const tgl=new T.Vector3(0,-.7,5);
+ const kx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),kz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+ if(kx||kz)goal.set(pos.x+kx*3,0,pos.z+kz*3);
+ if(bl){bl.t+=dt;
+  if(bl.t<.2)sc=1-bl.t/.2;
+  else{if(!bl.d){bl.d=1;pos.copy(bl.to);goal.copy(bl.to);ring(pos.x,.05,pos.z,0xff2a66,3.5,.5);ring(pos.x,1.7,pos.z,0xffffff,2,.35)}sc=Math.min(1,(bl.t-.2)/.25)}
+  if(bl.t>.45)bl=null}
+ if(!bl&&!atk){const dx=goal.x-pos.x,dz=goal.z-pos.z,dd=Math.hypot(dx,dz);
+  if(dd>.05){const s=Math.min(dd*3,7)*dt;pos.x+=dx/dd*s;pos.z+=dz/dd*s;want=Math.atan2(dx,dz)}}
+ const rr=Math.hypot(pos.x,pos.z);if(rr>14){pos.x*=14/rr;pos.z*=14/rr}
+ if(atk){atk.t+=dt;const t=atk.t;
+  if(atk.y=='f'){
+   sp=ease(Math.min(1,Math.max(0,(t-.1)/.5)))*Math.PI*2;
+   if(t>.35&&!atk.h){atk.h=1;ring(pos.x,1.6,pos.z,0x7028d9,3.6,.5);ring(pos.x,.05,pos.z,0xb070ff,3.6,.6);
+    D.forEach(d=>{const dx=d.m.position.x-pos.x,dz=d.m.position.z-pos.z,l=Math.hypot(dx,dz)||1;if(l<3.6)hurt(d,40,dx/l*9,dz/l*9)})}
+   if(t>.9)atk=null}
+  else{
+   const g=atk.tg;let dist=atk.d;
+   if(g&&!g.dead){const dx=g.m.position.x-pos.x,dz=g.m.position.z-pos.z;dist=Math.hypot(dx,dz);want=Math.atan2(dx,dz)}
+   k=t<.2?t/.2:t>.9?Math.max(0,(1-t)/.1):1;
+   const p=t>.2&&t<.9?Math.abs(Math.sin((t-.2)/.7*Math.PI*3)):0;
+   tgl.set(0,g?-.7:-.2,Math.max(2,dist-.7)*(.55+.45*p));
+   if(g&&!g.dead&&atk.h<3&&t>.2+.7*(atk.h+.5)/3){atk.h++;hurt(g,18,Math.sin(yaw)*5,Math.cos(yaw)*5);ring(g.m.position.x,1,g.m.position.z,0x22e6ff,1.6,.35)}
+   if(t>1)atk=null}}
+ const da=((want-yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;yaw+=da*Math.min(1,dt*9);
+ cre.position.set(pos.x,1.7+Math.sin(time*2)*.18,pos.z);cre.rotation.y=yaw;
+ bod.scale.setScalar(Math.max(.03,sc));
+ fp.rotation.y=sp+Math.sin(time*2.5)*.18;
+ tail(k,tgl);
+ const pu=1+Math.sin(time*3)*.12+(bl?.8:0);sm.emissiveIntensity=.9*pu;bg.scale.setScalar(5.2*pu);pl.intensity=2.2*pu;
+ D.forEach(d=>{const m=d.m;m.position.x+=d.vx*dt;m.position.z+=d.vz*dt;d.vx*=.92;d.vz*=.92;
+  m.position.x+=(d.hx-m.position.x)*dt*.8;m.position.z+=(d.hz-m.position.z)*dt*.8;
+  d.fl=Math.max(0,d.fl-dt*4);m.material.emissiveIntensity=d.fl*.9;m.rotation.y+=dt*.6;
+  if(d.dead){d.rt-=dt;m.scale.setScalar(Math.max(.001,d.rt/1.5*.3));if(d.rt<=0){d.dead=0;d.hp=100}}else m.scale.setScalar(.55+.45*d.hp/100)});
+ for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;const q=f.t/f.du;
+  if(q>=1){S.remove(f.m);f.m.geometry.dispose();f.m.material.dispose();fx.splice(i,1);continue}
+  f.m.scale.setScalar(.2+f.r*Math.sqrt(q));f.m.material.opacity=1-q}
+ const f=cam.aspect<1?1.5:1;cam.position.lerp(_v.set(pos.x*.8,8*f,pos.z*.8+12*f),Math.min(1,dt*3));cam.lookAt(pos.x*.8,1,pos.z*.8-1)}
+
+/* INPUT: tap to float, double-tap to blink, buttons or J, K, Space */
+const ray=new T.Raycaster(),m2=new T.Vector2(),gp=new T.Plane(new T.Vector3(0,1,0),0);let lt=0;
+cvs.addEventListener('pointerdown',e=>{const b=cvs.getBoundingClientRect();m2.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);
+ ray.setFromCamera(m2,cam);const h=new T.Vector3();if(!ray.ray.intersectPlane(gp,h))return;const n=performance.now();
+ if(n-lt<320)blink(h);else goal.copy(h);lt=n});
+$('bf').onpointerdown=flat;$('bs').onpointerdown=sharp;$('bb').onpointerdown=()=>blink();
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(k=='j')flat();if(k=='k')sharp();if(e.key==' '){e.preventDefault();blink()}});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+
+let last=performance.now();
+(function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000||0);last=now;time+=dt;update(dt);R.render(S,cam)})(last);
+</script></body></html>
