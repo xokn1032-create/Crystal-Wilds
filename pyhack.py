@@ -274,6 +274,161 @@ def sqli_probe(base):
 
     return findings
 
+#!/usr/bin/env python3
+"""
+subbrute.py - wordlist-driven subdomain enumeration with wildcard detection.
+Use only on domains you own or have permission to test.
+Deps: pip install aiodns aiohttp
+"""
+import argparse, asyncio, json, random, string, sys, time
+from pathlib import Path
+
+import aiodns
+import aiohttp
+
+RESOLVERS = ["1.1.1.1", "8.8.8.8", "9.9.9.9", "208.67.222.222"]
+DEFAULT_WORDLIST = Path("subdomains.txt")
+CONCURRENCY = 200
+TIMEOUT = 3.0
+
+
+def load_wordlist(path: Path):
+    if not path.exists():
+        sys.exit(f"[!] wordlist not found: {path}")
+    words = []
+    with path.open(encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#"):
+                words.append(line)
+    return words
+
+
+async def resolve(resolver, host, sem):
+    async with sem:
+        try:
+            result = await resolver.query(host, "A")
+            return [r.host for r in result]
+        except (aiodns.error.DNSError, asyncio.TimeoutError):
+            return None
+
+
+def make_resolver(loop, ns):
+    return aiodns.DNSResolver(loop=loop, nameservers=[ns], timeout=TIMEOUT)
+
+
+async def wildcard_ips(resolver, domain):
+    """Query random subdomains; anything that resolves is a wildcard."""
+    hits = set()
+    for _ in range(3):
+        rnd = "".join(random.choices(string.ascii_lowercase, k=16))
+        res = await resolve(resolver, f"{rnd}.{domain}", asyncio.Semaphore(1))
+        if res:
+            hits.update(res)
+    return hits
+
+
+async def http_check(session, host, sem):
+    """Quick liveness check over HTTPS then HTTP; returns status or None."""
+    async with sem:
+        for scheme in ("https", "http"):
+            url = f"{scheme}://{host}"
+            try:
+                async with session.get(url, timeout=aiohttp.ClientTimeout(total=5),
+                                       ssl=False, allow_redirects=False) as r:
+                    return {"url": url, "status": r.status_code,
+                            "server": r.headers.get("Server", "")}
+            except Exception:
+                continue
+        return None
+
+
+async def worker(queue, resolver, domain, wildcard, sem, results, seen):
+    while True:
+        try:
+            word = queue.get_nowait()
+        except asyncio.QueueEmpty:
+            return
+        host = f"{word}.{domain}"
+        if host in seen:
+            continue
+        seen.add(host)
+        ips = await resolve(resolver, host, sem)
+        if not ips:
+            continue
+        # skip if it's just the wildcard answer
+        if wildcard and set(ips) <= wildcard:
+            continue
+        results.append({"host": host, "ips": ips})
+
+
+async def run(domain, wordlist, out_file, do_http, resume_file):
+    words = load_wordlist(wordlist)
+    seen = set()
+    results = []
+
+    if resume_file and resume_file.exists():
+        try:
+            data = json.loads(resume_file.read_text())
+            seen = set(data.get("seen", []))
+            results = data.get("results", [])
+            print(f"[*] resumed: {len(seen)} tried, {len(results)} found")
+        except Exception:
+            pass
+
+    loop = asyncio.get_running_loop()
+    resolver = make_resolver(loop, random.choice(RESOLVERS))
+
+    print(f"[*] wildcard check on {domain}")
+    wildcard = await wildcard_ips(resolver, domain)
+    if wildcard:
+        print(f"[!] wildcard DNS detected: {wildcard} — filtering those answers")
+    else:
+        print("[*] no wildcard")
+
+    queue = asyncio.Queue()
+    for w in words:
+        queue.put_nowait(w)
+
+    sem = asyncio.Semaphore(CONCURRENCY)
+    tasks = [asyncio.create_task(worker(queue, resolver, domain, wildcard, sem, results, seen))
+             for _ in range(CONCURRENCY)]
+
+    done = 0
+    total = len(words)
+    start = time.time()
+    while tasks:
+        finished, pending = await asyncio.wait(tasks, timeout=2, return_when=asyncio.FIRST_COMPLETED)
+        for _ in finished:
+            tasks.remove(_)
+        done = total - queue.qsize()
+        rate = done / max(time.time() - start, 0.001)
+        print(f"\r[*] {done}/{total} ({rate:.0f}/s) found={len(results)}", end="", flush=True)
+        if resume_file:
+            resume_file.write_text(json.dumps({"seen": list(seen), "results": results}))
+    print()
+
+    if do_http and results:
+        print("[*] liveness check")
+        connector = aiohttp.TCPConnector(limit=CONCURRENCY, ssl=False)
+        async with aiohttp.ClientSession(connector=connector) as session:
+            hsem = asyncio.Semaphore(50)
+            checks = await asyncio.gather(*[http_check(session, r["host"], hsem) for r in results])
+        for r, c in zip(results, checks):
+            if c:
+                r.update(c)
+
+    results.sort(key=lambda x: x["host"])
+    if out_file:
+        out_file.write_text(json.dumps(results, indent=2))
+        print(f"[+] wrote {len(results)} hosts to {out_file}")
+    else:
+        for r in results:
+            print(r["host"], r.get("ips"), r.get("status", ""))
+    return results
+
+
+
 
 # ---------- orchestrator ----------
 
@@ -319,7 +474,16 @@ def run_all(target):
 def main():
     print(BANNER)
 
-    p = argparse.ArgumentParser(description="recon toolkit")
+    p = argparse.ArgumentParser(description="subdomain brute with wildcard detection")
+    p.add_argument("domain")
+    p.add_argument("-w", "--wordlist", type=Path, default=DEFAULT_WORDLIST)
+    p.add_argument("-o", "--out", type=Path, help="JSON output file")
+    p.add_argument("--http", action="store_true", help="probe discovered hosts over HTTP")
+    p.add_argument("--resume", type=Path, help="state file for resuming")
+    args = p.parse_args()
+    asyncio.run(run(args.domain, args.wordlist, args.out, args.http, args.resume))
 
-    # Your original code ends here.
-    # Send the remaining lines to complete main().
+
+if __name__ == "__main__":
+    main()
+
