@@ -1,0 +1,5 @@
+curl -L "https:\u002F\u002Fhitem3dstatic.zaohaowu.net\u002Fjjewelry\u002Fweb\u002Fmodel3ds\u002Fimg2model3d\u002F20261202\u002F61330f3b843a4f66a8cdb7034e5a8f14\u002Ftarget\u002Fmodel\u002Foriginal\u002FGLB0.glb?auth_key=e7cb8e030b394596b805b4308bf5e830&t=1796313986&response-content-disposition=attachment%3bfilename=hitem3d.glb" -o sorceress.glb
+  
+curl -L "https:\u002F\u002Fhitem3dstatic.zaohaowu.net\u002Fjjewelry\u002Fweb\u002Fmodel3ds\u002Fimg2model3d\u002F20261202\u002F61330f3b843a4f66a8cdb7034e5a8f14\u002Ftarget\u002Fpreview\u002Fmodel\u002Foriginal\u002FGLB0.glb?auth_key=84f9a70c0c880ee2db1f84b8cca56688&t=1796313986&response-content-disposition=attachment%3bfilename=hitem3d.glb" -o sorceress2.glb
+  
+curl -L "https:\u002F\u002Fhitem3dstatic.zaohaowu.net\u002Fjjewelry\u002Fweb\u002Fmodel3ds\u002Fimg2model3d\u002F20261202\u002F61330f3b843a4f66a8cdb7034e5a8f14\u002Ftarget\u002Fmodel\u002Foriginal\u002FSMALL0.glb?auth_key=9bec19734402fafde5bdd2af871bf0d3&t=1796313986&response-content-disposition=attachment%3bfilename=hitem3d.glb" -o sorceress3.glb
