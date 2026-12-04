@@ -1,0 +1,1 @@
+curl -L "https:\u002F\u002Fhitem3dstatic.zaohaowu.net\u002Fjjewelry\u002Fweb\u002Fmodel3ds\u002Fimg2model3d\u002F20261202\u002F61330f3b843a4f66a8cdb7034e5a8f14\u002Ftarget\u002Fmodel\u002Foriginal\u002FGLB0.glb?auth_key=ec4bdff4826f5e11b5029a41b4be365e&t=1796356490&response-content-disposition=attachment%3bfilename=hitem3d.glb" -o witch.glb
